@@ -19,21 +19,16 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from .bandwidth import GlobalBandwidthController
 
 
-# 0.19.1 and later use a dedicated manifest so the legacy 0.18.1 channel can
-# remain signed by its original key long enough to bridge existing installs.
+# GuiaSys: updates remain disabled until an independent signed release channel is provisioned.
+UPDATES_ENABLED = False
 MANIFEST_URLS = {
-    "linux": "https://raw.githubusercontent.com/tpluharik/TuxInDrive/main/update/latest-v2.json",
-    "windows": "https://raw.githubusercontent.com/tpluharik/TuxInDrive/main/releases/windows/latest-v2.json",
-    "macos": "https://raw.githubusercontent.com/tpluharik/TuxInDrive/main/releases/macos/latest-v2.json",
+    "linux": "",
+    "windows": "",
+    "macos": "",
 }
-MANIFEST_URL = MANIFEST_URLS["linux"]
-ALLOWED_PREFIXES = (
-    "https://raw.githubusercontent.com/tpluharik/TuxInDrive/",
-    "https://raw.githubusercontent.com/tpluharik/Tuxdrive/",
-    "https://github.com/tpluharik/Tuxindrive/releases/download/",
-    "https://github.com/tpluharik/TuxInDrive/releases/download/",
-)
-UPDATE_PUBLIC_KEY = "3c0BtMjwCmlZR0nw2jdqsAQQm7nYyd68r8BtnK2XzyY="
+MANIFEST_URL = ""
+ALLOWED_PREFIXES = ()
+UPDATE_PUBLIC_KEY = ""
 MAX_UPDATE_SIZE = 1024 * 1024 * 1024
 
 
@@ -130,6 +125,8 @@ class UpdateManager:
         return release
 
     def check(self) -> UpdateRelease | None:
+        if not UPDATES_ENABLED:
+            return None
         request = urllib.request.Request(self.manifest_url, headers={"User-Agent": "TuxInDrive-Updater"})
         # A synchronization can hold the transfer gate for minutes. Update
         # discovery is a bounded control-plane request and must remain
@@ -147,6 +144,8 @@ class UpdateManager:
         release: UpdateRelease,
         progress: Callable[[int, int], None] | None = None,
     ) -> Path:
+        if not UPDATES_ENABLED:
+            raise RuntimeError("GuiaSys updates are disabled until the independent channel is configured")
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         target = self.cache_dir / release_package_name(release, self.target_platform)
         temporary = target.with_name(f"{target.name}.part")
@@ -197,6 +196,8 @@ class UpdateManager:
         return target
 
     def install(self, package: Path) -> None:
+        if not UPDATES_ENABLED:
+            raise RuntimeError("GuiaSys updates are disabled until the independent channel is configured")
         package_path = package.expanduser().absolute()
         if self.target_platform == "windows":
             if not hasattr(os, "startfile"):
