@@ -21,15 +21,15 @@ data class AndroidUpdate(val version: String, val url: String, val sha256: Strin
 
 class AndroidUpdater(private val context: Context) {
     private val preferences = context.getSharedPreferences("mobile-state", Context.MODE_PRIVATE)
+    private val independentUpdatesEnabled = false
     private var nextDownloadNanos = 0L
-    private val manifestUrl =
-        "https://raw.githubusercontent.com/tpluharik/TuxInDrive/main/releases/android/latest-v2.json"
-    private val publicKey = Base64.getDecoder().decode("3c0BtMjwCmlZR0nw2jdqsAQQm7nYyd68r8BtnK2XzyY=")
-    private val trustedPrefix = "https://github.com/tpluharik/Tuxindrive/releases/download/"
+    private val manifestUrl = ""
+    private val publicKey = ByteArray(0)
+    private val trustedPrefix = ""
     private val maxPackageSize = 1024L * 1024L * 1024L
 
     fun check(): AndroidUpdate? {
-        require(BuildConfig.SELF_UPDATE_ENABLED) { "Self-update is disabled for this distribution" }
+        require(independentUpdatesEnabled) { "Self-update is disabled for this distribution" }
         val data = JSONObject(readUrl(manifestUrl, 128 * 1024))
         val version = data.getString("version")
         val url = data.getString("url")
@@ -55,7 +55,7 @@ class AndroidUpdater(private val context: Context) {
     }
 
     fun download(update: AndroidUpdate): File {
-        require(BuildConfig.SELF_UPDATE_ENABLED) { "Self-update is disabled for this distribution" }
+        require(independentUpdatesEnabled) { "Self-update is disabled for this distribution" }
         require(isTrustedReleaseUrl(URL(update.url))) { "The Android update URL is not trusted" }
         val directory = File(context.cacheDir, "updates").apply { mkdirs() }
         val target = File(directory, "TuxInDrive-${update.version}-android.apk")
@@ -131,7 +131,7 @@ class AndroidUpdater(private val context: Context) {
     }
 
     fun installerIntent(packageFile: File): Intent {
-        require(BuildConfig.SELF_UPDATE_ENABLED) { "Self-update is disabled for this distribution" }
+        require(independentUpdatesEnabled) { "Self-update is disabled for this distribution" }
         val updateDirectory = File(context.cacheDir, "updates").canonicalFile
         val verifiedPackage = packageFile.canonicalFile
         require(verifiedPackage.isFile && verifiedPackage.parentFile == updateDirectory) {
@@ -145,7 +145,7 @@ class AndroidUpdater(private val context: Context) {
     }
 
     fun verifiedCachedPackage(version: String, expectedSha256: String, path: String): File? {
-        if (!BuildConfig.SELF_UPDATE_ENABLED || !MobileValidation.isNewer(version, BuildConfig.VERSION_NAME)) {
+        if (!independentUpdatesEnabled || !MobileValidation.isNewer(version, BuildConfig.VERSION_NAME)) {
             return null
         }
         val updateDirectory = File(context.cacheDir, "updates").canonicalFile
@@ -234,7 +234,7 @@ class AndroidUpdater(private val context: Context) {
     private fun isTrustedManifestUrl(url: URL): Boolean =
         url.protocol == "https" && url.userInfo == null && url.port == -1 &&
             url.host.equals("raw.githubusercontent.com", ignoreCase = true) &&
-            url.path == "/tpluharik/TuxInDrive/main/releases/android/latest-v2.json" &&
+            url.path == "/disabled" &&
             url.query == null && url.ref == null
 
     private fun isTrustedReleaseUrl(url: URL): Boolean {
