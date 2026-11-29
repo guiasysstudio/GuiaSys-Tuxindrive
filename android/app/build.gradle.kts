@@ -21,7 +21,7 @@ android {
     productFlavors {
         create("sideload") {
             dimension = "distribution"
-            buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
+            buildConfigField("boolean", "SELF_UPDATE_ENABLED", "false")
         }
         create("store") {
             dimension = "distribution"
