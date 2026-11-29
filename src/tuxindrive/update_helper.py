@@ -16,7 +16,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-from .updater import MANIFEST_URL, MAX_UPDATE_SIZE, UpdateManager, release_package_name
+from .updater import UPDATES_ENABLED, MANIFEST_URL, MAX_UPDATE_SIZE, UpdateManager, release_package_name
 
 
 class PrivilegedUpdateError(RuntimeError):
@@ -24,6 +24,8 @@ class PrivilegedUpdateError(RuntimeError):
 
 
 def _signed_release():
+    if not UPDATES_ENABLED:
+        raise PrivilegedUpdateError("GuiaFlow updates are disabled")
     request = urllib.request.Request(MANIFEST_URL, headers={"User-Agent": "TuxInDrive-Privileged-Updater"})
     with urllib.request.urlopen(request, timeout=30) as response:
         payload = response.read(128 * 1024)
@@ -74,6 +76,8 @@ def stage_verified_package(source: Path, destination: Path, release) -> Path:
 
 
 def install(package: Path) -> None:
+    if not UPDATES_ENABLED:
+        raise PrivilegedUpdateError("GuiaFlow updates are disabled")
     if os.geteuid() != 0:
         raise PrivilegedUpdateError("The update helper must run through PolicyKit")
     release = _signed_release()
