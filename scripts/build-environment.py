@@ -292,6 +292,10 @@ def capture(args):
 
 
 def restore(args):
+    raise RuntimeError("GuiaFlow build replay is disabled until independently reviewed build inputs are available")
+
+
+def _legacy_restore(args):
     lock = validate_lock(read_json(args.lock), args.platform)
     baseline = ROOT / "packaging/build-environments" / (args.platform + "-baseline.json")
     if baseline_digest(baseline) != lock["baseline_canonical_sha256"]:
